@@ -119,16 +119,16 @@ class TestPanelVisual(unittest.TestCase):
         texto = quitar_colores(salida.getvalue())
         self.assertIn("Diagrama de Gantt", texto)
         self.assertIn("Retorno y espera por proceso", texto)
-        filas_gantt = [l for l in texto.splitlines() if l.strip().startswith(("P1 ", "CPU "))]
+        filas_gantt = [linea for linea in texto.splitlines() if linea.strip().startswith(("P1 ", "CPU "))]
         self.assertTrue(any("█" in fila for fila in filas_gantt))
 
     def test_tablas_con_barras_de_progreso_quedan_alineadas(self):
         procesos = cargar_procesos(Path("data/procesos_demo.csv"))
         panel, _, _ = _armar(procesos)
         lineas = panel._tabla_procesos(0, {"P1"})
-        tabla = [l for l in lineas if "│" in l or "┌" in l or "└" in l]
+        tabla = [linea for linea in lineas if "│" in linea or "┌" in linea or "└" in linea]
         self.assertGreater(len(tabla), 6)
-        self.assertEqual(len({largo_visible(l) for l in tabla}), 1)
+        self.assertEqual(len({largo_visible(linea) for linea in tabla}), 1)
 
 
 class TestExportar(unittest.TestCase):

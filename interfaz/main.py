@@ -16,7 +16,6 @@ Uso, desde la raiz del proyecto:
 import argparse
 from contextlib import redirect_stdout
 import io
-import sys
 import textwrap
 from pathlib import Path
 from typing import Callable, List, Optional, Sequence
@@ -27,6 +26,7 @@ from core.main import (
     DIRECTORIO_DATOS,
     DIRECTORIO_PROYECTO,
     RUTA_CSV_PREDETERMINADA,
+    es_interactivo,
     limpiar_pantalla,
 )
 from core.memoria import GestorMemoria
@@ -422,7 +422,7 @@ def ejecutar_simulacion(ruta_csv: Path) -> int:
             describir_avisos(resultado), "amarillo", "negrita")))
         imprimir_bloque([para_pantalla(ESTILO_COMPLETO.c(f"- {aviso}", "amarillo"))
                          for aviso in resultado.avisos])
-        if sys.stdin.isatty() and sys.stdout.isatty():
+        if es_interactivo():
             respuesta = input("\n" + centrar_linea(
                 f"[Enter] simular con los {len(procesos)} proceso(s) validos   "
                 "[q + Enter] volver al menu: "))
@@ -439,7 +439,7 @@ def ejecutar_simulacion(ruta_csv: Path) -> int:
     eventos_paso: List = []
     planificador = PlanificadorConGantt(admision, memoria, eventos_paso.append)
     panel.linea_tiempo = planificador.linea_tiempo
-    interactivo = sys.stdin.isatty() and sys.stdout.isatty()
+    interactivo = es_interactivo()
 
     # Cada pantalla se guarda para poder volver atras (B) y exportarla.
     pantallas = [capturar(panel.mostrar_inicio, ruta_csv)]
@@ -485,7 +485,7 @@ def main(argumentos: Optional[Sequence[str]] = None) -> int:
     try:
         if opciones.archivo is not None:
             return ejecutar_simulacion(opciones.archivo)
-        if sys.stdin.isatty() and sys.stdout.isatty():
+        if es_interactivo():
             return menu_interactivo()
         return ejecutar_simulacion(RUTA_CSV_PREDETERMINADA)
     except (EOFError, KeyboardInterrupt):

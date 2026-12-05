@@ -236,7 +236,7 @@ def acomodar_en_filas(
     def volcar() -> None:
         if not fila_actual:
             return
-        anchos = [max(largo_visible(l) for l in bloque) for bloque in fila_actual]
+        anchos = [max(largo_visible(linea) for linea in bloque) for bloque in fila_actual]
         alto = max(len(bloque) for bloque in fila_actual)
         if lineas:
             lineas.append("")
