@@ -1,6 +1,6 @@
-# AGENTS.md
+# Guía técnica
 
-Guia operativa para trabajar en `kernel-flow`, el simulador de procesos y
+Guia operativa para trabajar en KernelFlow, el simulador de procesos y
 administracion de memoria del TPI.
 
 Este archivo es la referencia tecnica del repositorio. Si una decision nueva
@@ -40,7 +40,7 @@ del TPI y la presentacion extra quedan separadas: la carpeta `core/` tiene
 la logica (version base) y `interfaz/` la version con colores y graficos.
 
 ```text
-kernel-flow/
+KernelFlow-SO-Grupo15/
 ├── main.py              # Arranca la version completa (la del ejecutable)
 ├── core/                # Logica del TPI (version base): python3 -m core
 │   ├── main.py          # Menu simple y simulacion paso a paso

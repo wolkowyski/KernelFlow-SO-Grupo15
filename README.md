@@ -15,18 +15,44 @@ apropiativo. Los primeros 100K quedan reservados para el sistema operativo.
 La simulación avanza paso a paso: se detiene cada vez que llega o termina un
 proceso.
 
-**Integrantes:** Bader Soraire, Cain Abel · Gonzalez, Carlos Alfredo · Leiva
-Romero, Agustin Nazareno · Seelaff, Mauricio Guillermo · Torres, Alejandro
-Valentin · Wolkowyski, Braian Leonel · Zurano Lang, Lucas Maximiliano.
+Trabajo del **Grupo 15**, del que formé parte (Braian Wolkowyski).
 
-## Descargas (entrega final)
+![Un paso de la simulación: eventos, mapa de memoria con Best-Fit, colas y uso de la CPU](docs/capturas/paso.png)
 
-Los paquetes están en el [release v1.0](https://github.com/wolkowyski/KernelFlow-SO-Grupo15/releases/tag/v1.0).
+<details>
+<summary>Pantalla final: informe estadístico y diagrama de Gantt</summary>
+
+![Informe estadístico, retorno y espera por proceso y diagrama de Gantt](docs/capturas/final.png)
+
+</details>
+
+## Cómo funciona
+
+```mermaid
+flowchart LR
+    CSV["CSV de procesos"] --> C["carga.py<br/>valida y descarta filas"]
+    C --> A["admision.py<br/>NUEVO → LISTO / LISTO_SUSPENDIDO<br/>multiprogramación 5"]
+    A <--> M["memoria.py<br/>MVT + Best-Fit<br/>fusión de huecos"]
+    A --> P["planificador.py<br/>reloj y SRTF apropiativo"]
+    P --> E["estadisticas.py<br/>retorno, espera, rendimiento"]
+    P --> S1["core/presentacion.py<br/>versión base (texto)"]
+    P --> S2["interfaz/<br/>colores, Gantt, exportación"]
+```
+
+El reloj avanza de a una unidad de tiempo. En cada instante se procesan
+las finalizaciones y los arribos, se admite lo que entre en memoria y se
+elige el proceso con menor tiempo restante. La pantalla se detiene solo
+cuando algo cambia (llega o termina un proceso).
+
+## Descargas
+
+Los paquetes de la [última versión](https://github.com/wolkowyski/KernelFlow-SO-Grupo15/releases/latest) los arma GitHub Actions a partir del código etiquetado. La entrega final a la cátedra es el [release v1.0](https://github.com/wolkowyski/KernelFlow-SO-Grupo15/releases/tag/v1.0).
 
 | Archivo | Qué es |
 |---|---|
-| [`KernelFlow-linux.zip`](https://github.com/wolkowyski/KernelFlow-SO-Grupo15/releases/download/v1.0/KernelFlow-linux.zip) | Ejecutable para **Linux** + lotes de prueba + código fuente + HOWTO |
-| [`KernelFlow-windows.zip`](https://github.com/wolkowyski/KernelFlow-SO-Grupo15/releases/download/v1.0/KernelFlow-windows.zip) | Ejecutable para **Windows 10/11** + lo mismo |
+| [`KernelFlow-linux.zip`](https://github.com/wolkowyski/KernelFlow-SO-Grupo15/releases/latest/download/KernelFlow-linux.zip) | Ejecutable para **Linux** + lotes de prueba + código fuente + HOWTO |
+| [`KernelFlow-windows.zip`](https://github.com/wolkowyski/KernelFlow-SO-Grupo15/releases/latest/download/KernelFlow-windows.zip) | Ejecutable para **Windows 10/11** + lo mismo |
+| [`SHA256SUMS.txt`](https://github.com/wolkowyski/KernelFlow-SO-Grupo15/releases/latest/download/SHA256SUMS.txt) | Sumas para verificar los ZIP (`sha256sum -c SHA256SUMS.txt`) |
 | [`docs/Informe_Simulaciones_Grupo15.docx`](docs/Informe_Simulaciones_Grupo15.docx) | Informe con capturas de todos los lotes |
 | [`docs/HOWTO_KernelFlow_Grupo15.docx`](docs/HOWTO_KernelFlow_Grupo15.docx) | Guía de ejecución con capturas |
 | [`HOWTO.md`](HOWTO.md) | Guía rápida de ejecución (texto) |
@@ -39,7 +65,7 @@ Python. Para correrlo desde el código: `python3 main.py`.
 ## Estructura
 
 ```text
-kernel-flow/
+KernelFlow-SO-Grupo15/
 ├── main.py              # Arranca la versión completa (la del ejecutable)
 ├── core/                # Lógica del simulador: la versión base del TPI
 │   ├── main.py          #   menú simple y ciclo de la simulación paso a paso
@@ -209,7 +235,7 @@ el lote 6, P11 y P12 (la consigna permite como máximo 10 procesos).
 python3 -m unittest discover -s tests -v
 ```
 
-GitHub Actions las corre en cada push: en Linux y en Windows con Python 3.13, y en Windows también con 3.8, la versión mínima.
+GitHub Actions las corre en cada push: en Linux y en Windows con Python 3.15, y en Windows también con 3.8, la versión mínima. Antes pasa [ruff](ruff.toml) como lint.
 
 Además de las pruebas de cada módulo:
 
@@ -225,6 +251,9 @@ Además de las pruebas de cada módulo:
   ningún suspendido espera si entra en un hueco.
 - **Carga tolerante** (`tests/test_carga_tolerante.py`): formatos de Excel,
   filas con errores, tiempos enormes, archivos binarios o vacíos.
+- **Sin consola** (`tests/test_terminal.py`): con la entrada y la salida
+  redirigidas (también a `NUL` en Windows), las dos versiones simulan hasta
+  el final sin esperar teclas.
 
 ## Compatibilidad
 
@@ -235,7 +264,7 @@ sistemas, y se entrega un ejecutable para cada uno.
 ## Paquete de entrega
 
 ```bash
-python3 -m pip install pyinstaller
+python3 -m pip install -r requirements-empaquetado.txt
 python3 empaquetar.py
 ```
 
@@ -244,6 +273,10 @@ Corre las pruebas, genera el ejecutable y deja
 el código fuente, `HOWTO.txt` y la guía con capturas. PyInstaller no genera
 ejecutables para otro sistema: el de Linux se arma en Linux y el de Windows
 en Windows.
+
+Al subir una etiqueta `v*`, [`release.yml`](.github/workflows/release.yml)
+hace lo mismo en Ubuntu 22.04 y en Windows, prueba cada ejecutable con un
+lote y publica los dos ZIP con sus sumas SHA-256 en un release.
 
 ## Documentación
 
@@ -258,9 +291,22 @@ El equipo trabajó por sprints, con historias de usuario y un tablero de Trello 
 
 - [`docs/desarrollo/HU1.md`](docs/desarrollo/HU1.md): HU-01, carga de procesos desde CSV.
 - [`docs/desarrollo/HU2.md`](docs/desarrollo/HU2.md): HU-02, asignación de memoria con MVT y Best-Fit.
-- [`docs/desarrollo/AGENTS.md`](docs/desarrollo/AGENTS.md): guía técnica del repositorio (reglas de la consigna, estructura y convenciones).
+- [`docs/desarrollo/GUIA_TECNICA.md`](docs/desarrollo/GUIA_TECNICA.md): guía técnica del repositorio (reglas de la consigna, estructura y convenciones).
 - [Diagrama de flujo (draw.io)](https://drive.google.com/file/d/1SHgLzj9BOfEBwsSJKS4dxIwl1VEnXMCb/view?usp=sharing)
 - [Video del Sprint 1](https://youtu.be/IwoRyFjnta0)
+
+## Límites
+
+- **Modelo de la consigna:** una sola CPU, sin E/S ni estado `BLOQUEADO`,
+  como máximo 10 procesos y tiempos enteros (unidades de tiempo). Une los
+  huecos contiguos al liberar memoria, pero no reubica procesos
+  (compactación) ni maneja prioridades.
+- **Solo consola:** la interfaz es de texto. `--sin-color` quita los
+  colores, y si la salida no es una terminal con Unicode los bordes pasan a
+  ASCII.
+- **Ejecutables:** el de Linux se arma en Ubuntu 22.04, así que necesita
+  glibc 2.35 o más nueva. El de Windows no está firmado, por lo que
+  SmartScreen puede pedir confirmación la primera vez.
 
 ## Licencia
 
