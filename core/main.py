@@ -58,9 +58,40 @@ OPCIONES_MENU = (
 )
 
 
+def es_terminal(flujo) -> bool:
+    """Indica si ``flujo`` es una consola real donde se puede esperar una tecla.
+
+    En Windows ``isatty()`` tambien da True para el dispositivo NUL (por
+    ejemplo ``KernelFlow.exe lote.csv < NUL``), y la simulacion se quedaba
+    esperando una tecla que nunca llega. Ahi se confirma con GetConsoleMode,
+    que solo responde sobre una consola.
+    """
+    try:
+        if not flujo.isatty():
+            return False
+    except (AttributeError, ValueError, OSError):
+        return False
+    if os.name != "nt":
+        return True
+    import ctypes
+    import msvcrt
+
+    try:
+        manejador = msvcrt.get_osfhandle(flujo.fileno())
+    except (AttributeError, ValueError, OSError):
+        return False
+    modo = ctypes.c_ulong()
+    return bool(ctypes.windll.kernel32.GetConsoleMode(manejador, ctypes.byref(modo)))
+
+
+def es_interactivo() -> bool:
+    """La simulacion espera teclas solo si entrada y salida son una consola."""
+    return es_terminal(sys.stdin) and es_terminal(sys.stdout)
+
+
 def limpiar_pantalla() -> None:
     """Borra la pantalla al entrar en otra seccion del menu."""
-    if sys.stdout.isatty():
+    if es_terminal(sys.stdout):
         os.system("cls" if os.name == "nt" else "clear")
 
 
@@ -98,7 +129,7 @@ def ejecutar_simulacion(ruta_csv: Path) -> int:
         print(f"Error: {error}")
         return 1
     procesos = resultado.procesos
-    interactivo = sys.stdin.isatty() and sys.stdout.isatty()
+    interactivo = es_interactivo()
     if resultado.avisos:
         # Las filas con errores se descartan (nunca se corrigen ni se
         # inventan datos) y se informa cada una antes de simular.
@@ -197,7 +228,7 @@ def main(argumentos: Optional[Sequence[str]] = None) -> int:
     try:
         if opciones.archivo is not None:
             return ejecutar_simulacion(opciones.archivo)
-        if sys.stdin.isatty() and sys.stdout.isatty():
+        if es_interactivo():
             return menu_interactivo()
         return ejecutar_simulacion(RUTA_CSV_PREDETERMINADA)
     except (EOFError, KeyboardInterrupt):
