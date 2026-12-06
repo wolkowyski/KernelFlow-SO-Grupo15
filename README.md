@@ -67,7 +67,7 @@ Python. Para correrlo desde el código: `python3 main.py`.
 ```text
 KernelFlow-SO-Grupo15/
 ├── main.py              # Arranca la versión completa (la del ejecutable)
-├── core/                # Lógica del simulador: la versión base del TPI
+├── core/                # Lógica del simulador: la versión base del TPI, comentada
 │   ├── main.py          #   menú simple y ciclo de la simulación paso a paso
 │   ├── proceso.py       #   modelo de proceso
 │   ├── estados.py       #   estados y transiciones permitidas
@@ -85,7 +85,7 @@ KernelFlow-SO-Grupo15/
 │   └── exportar.py      #   guardado en TXT y HTML
 ├── data/                # Lotes de prueba
 ├── tests/               # Pruebas automáticas
-├── docs/                # HOWTO e informe con capturas (Word)
+├── docs/                # HOWTO, informe con capturas (Word) y CSV del coloquio
 │   └── desarrollo/      #   guía de desarrollo e historias de usuario
 ├── empaquetar.py        # Genera el ejecutable y el ZIP de entrega
 └── kernelflow.spec      # Configuración de PyInstaller
@@ -254,6 +254,8 @@ Además de las pruebas de cada módulo:
 - **Sin consola** (`tests/test_terminal.py`): con la entrada y la salida
   redirigidas (también a `NUL` en Windows), las dos versiones simulan hasta
   el final sin esperar teclas.
+- **CSV del coloquio** (`tests/test_coloquio.py`): cada lote de
+  `docs/coloquio/` sigue mostrando la regla que le asigna la guía de `core/`.
 
 ## Compatibilidad
 
@@ -280,6 +282,10 @@ lote y publica los dos ZIP con sus sumas SHA-256 en un release.
 
 ## Documentación
 
+- [`core/00_LEEME.md`](core/00_LEEME.md): cómo leer el código de `core/`, que
+  está comentado para el coloquio (orden de lectura, quién llama a quién, las
+  10 funciones clave y preguntas posibles). Los CSV para practicar están en
+  [`docs/coloquio/`](docs/coloquio).
 - `docs/HOWTO_KernelFlow_Grupo15.docx`: guía de ejecución con capturas.
 - `docs/Informe_Simulaciones_Grupo15.docx`: capturas de cada paso de los
   cinco lotes, validaciones y versión base.
