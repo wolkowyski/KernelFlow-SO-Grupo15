@@ -15,6 +15,9 @@ from typing import List, Optional, Sequence, Tuple, Union
 
 _PATRON_ANSI = re.compile(r"\x1b\[[0-9;]*m")
 
+# "blanco" es el color normal del texto de cada terminal (39) y no el blanco
+# fijo (97), que no se ve sobre un fondo claro. Los fondos rojo, azul y magenta
+# son los claros (10x): los oscuros casi no dejan leer la letra negra de arriba.
 CODIGOS = {
     "negrita": "1",
     "tenue": "2",
@@ -24,14 +27,14 @@ CODIGOS = {
     "azul": "94",
     "magenta": "95",
     "cian": "96",
-    "blanco": "97",
+    "blanco": "39",
     "gris": "90",
     "negro": "30",
-    "fondo_rojo": "41",
+    "fondo_rojo": "101",
     "fondo_verde": "42",
     "fondo_amarillo": "43",
-    "fondo_azul": "44",
-    "fondo_magenta": "45",
+    "fondo_azul": "104",
+    "fondo_magenta": "105",
     "fondo_cian": "46",
     "fondo_blanco": "47",
     "fondo_gris": "100",
@@ -150,11 +153,14 @@ class Estilo:
         titulo: str = "",
         color_titulo: Sequence[str] = ("negrita", "cian"),
         vacia: str = "(vacia)",
+        ancho_maximo: Optional[int] = None,
     ) -> List[str]:
         """Dibuja una tabla con bordes y la retorna como lista de lineas.
 
         Los numeros se alinean a la derecha y el texto a la izquierda. Si no
-        hay filas, se muestra una fila con el texto ``vacia``.
+        hay filas, se muestra una fila con el texto ``vacia``. Si no entra en
+        ``ancho_maximo`` se abrevian los encabezados y, si tampoco alcanza, se
+        quitan los espacios a los costados de cada celda.
         """
         celdas: List[List[Celda]] = []
         for fila in filas:
@@ -163,11 +169,15 @@ class Estilo:
                 for valor in fila
             ])
 
-        anchos = [len(str(nombre)) for nombre in encabezados]
-        for fila in celdas:
-            for indice, celda in enumerate(fila):
-                anchos[indice] = max(anchos[indice], largo_visible(str(celda.texto)))
-        ancho_interior = sum(anchos) + 3 * len(anchos) - 1
+        abreviados = [_abreviar(nombre) for nombre in encabezados]
+        for nombres, margen in ((encabezados, 1), (abreviados, 1), (abreviados, 0)):
+            anchos = [len(nombre) for nombre in nombres]
+            for fila in celdas:
+                for indice, celda in enumerate(fila):
+                    anchos[indice] = max(anchos[indice], largo_visible(str(celda.texto)))
+            ancho_interior = sum(anchos) + (2 * margen + 1) * len(anchos) - 1
+            if ancho_maximo is None or ancho_interior + 2 <= ancho_maximo:
+                break
         if not celdas:
             ancho_extra = len(vacia) + 2 - ancho_interior
             if ancho_extra > 0:
@@ -179,7 +189,7 @@ class Estilo:
 
         def borde(tipo: str) -> str:
             izquierda, medio, derecha = b[tipo]
-            tramo = medio.join(b["h"] * (ancho + 2) for ancho in anchos)
+            tramo = medio.join(b["h"] * (ancho + 2 * margen) for ancho in anchos)
             return self.c(izquierda + tramo + derecha, *gris)
 
         separador = self.c(b["v"], *gris)
@@ -192,7 +202,7 @@ class Estilo:
                 )
                 texto = rellenar(str(celda.texto), ancho, alineacion)
                 estilos = celda.estilos + (("negrita",) if negrita else ())
-                partes.append(" " + self.c(texto, *estilos) + " ")
+                partes.append(" " * margen + self.c(texto, *estilos) + " " * margen)
             return separador + separador.join(partes) + separador
 
         lineas = []
@@ -202,7 +212,7 @@ class Estilo:
                           if len(titulo) <= ancho_total
                           else self.c(titulo, *color_titulo))
         lineas.append(borde("sup"))
-        lineas.append(formar([Celda(e, ("cian",)) for e in encabezados], negrita=True))
+        lineas.append(formar([Celda(nombre, ("cian",)) for nombre in nombres], negrita=True))
         lineas.append(borde("med"))
         if celdas:
             lineas.extend(formar(fila) for fila in celdas)
@@ -213,6 +223,11 @@ class Estilo:
         return lineas
 
 
+def _abreviar(encabezado: str) -> str:
+    """``T.Retorno`` -> ``Retorno``; ``Progreso (ejecutado)`` -> ``Progreso``."""
+    return re.sub(r"^T\.| \(.*\)$", "", encabezado)
+
+
 def _es_numero(valor: object) -> bool:
     if isinstance(valor, bool):
         return False
@@ -220,6 +235,17 @@ def _es_numero(valor: object) -> bool:
         return True
     texto = str(valor).strip()
     return bool(texto) and texto.replace(".", "", 1).isdigit()
+
+
+def acomodar_piezas(piezas: Sequence[str], ancho: int, separador: str = " ") -> List[str]:
+    """Une las piezas en una linea; la que no entra en ``ancho`` pasa a la siguiente."""
+    lineas: List[str] = []
+    for pieza in piezas:
+        if lineas and largo_visible(lineas[-1] + separador + pieza) <= ancho:
+            lineas[-1] += separador + pieza
+        else:
+            lineas.append(pieza)
+    return lineas
 
 
 def acomodar_en_filas(

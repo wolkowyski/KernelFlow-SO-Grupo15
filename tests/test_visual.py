@@ -11,8 +11,17 @@ from core.admision import Admision
 from core.carga import cargar_procesos
 from core.memoria import GestorMemoria
 from core.proceso import Proceso
-from interfaz.estilo import a_ascii, Estilo, largo_visible, quitar_colores
+from core.presentacion import PresentacionConsola
+from interfaz.estilo import (
+    CODIGOS,
+    a_ascii,
+    acomodar_piezas,
+    Estilo,
+    largo_visible,
+    quitar_colores,
+)
 from interfaz.exportar import ansi_a_html, guardar_simulacion
+from interfaz.main import ejecutar_simulacion
 from interfaz.panel import (
     PanelConsola,
     PlanificadorConGantt,
@@ -109,6 +118,28 @@ class TestPanelVisual(unittest.TestCase):
         self.assertIn("P1(2) = P2(2)", texto)
         self.assertIn("Empate de tiempo restante: el proceso que ya esta en CPU la conserva", texto)
 
+    def test_empate_con_la_cpu_libre_se_decide_por_arribo_e_id(self):
+        # Nadie "conserva" la CPU: P1 y P2 llegan juntos y gana el de menor ID.
+        panel, planificador, eventos = _armar([Proceso("P2", 50, 0, 4), Proceso("P1", 50, 0, 4)])
+        planificador.procesar_instante()
+        salida = io.StringIO()
+        with redirect_stdout(salida):
+            panel.mostrar_paso(eventos, planificador.reloj, 1)
+        texto = quitar_colores(salida.getvalue())
+        self.assertIn("P1(4) = P2(4)", texto)
+        self.assertIn("gana el de menor arribo, y luego menor ID", texto)
+        self.assertNotIn("la conserva", texto)
+
+    def test_un_proceso_llamado_so_no_se_confunde_con_el_sistema(self):
+        panel, planificador, _ = _armar([Proceso("SO", 120, 0, 5)])
+        planificador.procesar_instante()
+        fila = next(linea for linea in map(quitar_colores, panel._tabla_particiones())
+                    if "120" in linea)
+        self.assertIn("Ocupada", fila)
+        fila_core = next(linea for linea in PresentacionConsola.tabla_memoria(panel).splitlines()
+                         if "120" in linea)
+        self.assertTrue(fila_core.endswith("| 0          |"), fila_core)
+
     def test_fin_muestra_gantt_y_barras(self):
         procesos = cargar_procesos(Path("data/procesos_demo.csv"))
         panel, planificador, _ = _armar(procesos)
@@ -131,7 +162,39 @@ class TestPanelVisual(unittest.TestCase):
         self.assertEqual(len({largo_visible(linea) for linea in tabla}), 1)
 
 
+class TestAncho(unittest.TestCase):
+    """Una terminal de Linux recien abierta tiene 80 columnas: nada se corta."""
+
+    def test_ninguna_linea_supera_el_ancho_de_la_terminal(self):
+        raiz = Path(__file__).resolve().parent.parent
+        lotes = [*raiz.glob("data/*.csv"), *raiz.glob("docs/coloquio/*.csv")]
+        self.assertTrue(lotes)
+        for ancho in (60, 80, 100, 120):
+            for lote in lotes:
+                with self.subTest(lote=lote.name, ancho=ancho):
+                    salida = io.StringIO()
+                    with redirect_stdout(salida), mock.patch(
+                        "interfaz.panel.ancho_terminal", return_value=ancho
+                    ), mock.patch("interfaz.main.ancho_terminal", return_value=ancho):
+                        ejecutar_simulacion(lote)
+                    lineas = salida.getvalue().splitlines()
+                    larga = max(lineas, key=largo_visible)
+                    self.assertLessEqual(largo_visible(larga), ancho, larga)
+
+    def test_acomodar_piezas_no_cambia_lo_que_ya_entra(self):
+        texto = "  dos  espacios   y mas "
+        self.assertEqual(acomodar_piezas(texto.split(" "), 60), [texto])
+        self.assertEqual(acomodar_piezas(["a = 1", "b = 2", "c = 3"], 13, " | "),
+                         ["a = 1 | b = 2", "c = 3"])
+
+
 class TestExportar(unittest.TestCase):
+    def test_todos_los_colores_del_panel_llegan_al_html(self):
+        estilo = Estilo(color=True)
+        for nombre in CODIGOS:
+            with self.subTest(color=nombre):
+                self.assertIn("<span", ansi_a_html(estilo.c("x", nombre)))
+
     def test_ansi_a_html(self):
         estilo = Estilo(color=True)
         html = ansi_a_html(estilo.c("P1", "amarillo", "negrita") + " <ok>")
