@@ -5,6 +5,7 @@ import sys
 from pathlib import Path
 from typing import Optional
 
+from core.carga import ErrorCargaProcesos, cargar_lote
 from core.main import DIRECTORIO_DATOS, limpiar_pantalla
 from interfaz.panel import (
     ancho_terminal,
@@ -85,13 +86,11 @@ def seleccionar_archivo_csv(directorio_inicial: Path) -> Optional[Path]:
 
 
 def contar_procesos(ruta: Path) -> str:
-    """Cuenta las filas no vacias de un CSV para mostrarlas en la lista."""
+    """Cuenta los procesos de un CSV para la lista, con la misma lectura que la simulacion."""
     try:
-        with ruta.open(encoding="utf-8-sig") as archivo:
-            cantidad = sum(1 for linea in archivo if linea.strip())
-    except (OSError, UnicodeDecodeError):
-        return "no se puede leer"
-    return f"{cantidad} proceso(s)"
+        return f"{cargar_lote(ruta).lineas_leidas} proceso(s)"
+    except ErrorCargaProcesos:
+        return "sin procesos validos"
 
 
 def elegir_csv() -> Optional[Path]:

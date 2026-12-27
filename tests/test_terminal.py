@@ -3,6 +3,7 @@
 import os
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -41,6 +42,22 @@ class TestSinConsola(unittest.TestCase):
             timeout=60,
         )
         return proceso.returncode
+
+    def test_letras_que_la_salida_no_puede_escribir_no_cortan_la_simulacion(self):
+        # En Windows, al redirigir a un archivo se usa cp1252: un ID como este
+        # no se puede escribir y cortaba el programa con un error de Python.
+        with tempfile.TemporaryDirectory() as carpeta:
+            lote = Path(carpeta) / "lote.csv"
+            lote.write_text("\u0141\u00f3d\u017a,10,0,2\n", encoding="utf-8")
+            for version in (("main.py",), ("-m", "core")):
+                with self.subTest(version=version):
+                    proceso = subprocess.run(
+                        [sys.executable, *version, str(lote)], cwd=RAIZ,
+                        stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                        env={**os.environ, "PYTHONUTF8": "0", "PYTHONIOENCODING": "cp1252"}, timeout=60,
+                    )
+                    self.assertEqual(proceso.returncode, 0, proceso.stderr)
+                    self.assertIn("SIMULACION FINALIZADA", proceso.stdout.decode("cp1252"))
 
     def test_version_completa_no_espera_teclas(self):
         self.assertEqual(self._ejecutar("main.py", "--sin-color"), 0)

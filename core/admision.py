@@ -196,7 +196,8 @@ class Admision:
             proceso for _, proceso in self._sin_arribar
         ]
         # >> Los que esperan cupo + los que ni llegaron todavia (ambos estan
-        #    en estado NUEVO). La usa la interfaz con colores.
+        #    en estado NUEVO). Es una consulta auxiliar: hoy las pantallas
+        #    sacan ese dato del estado de cada proceso.
 
     def obtener_listos(self) -> List[Proceso]:
         """Retorna una copia de la cola LISTO en su orden actual."""

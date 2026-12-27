@@ -28,16 +28,24 @@ from core.main import (
     RUTA_CSV_PREDETERMINADA,
     es_interactivo,
     limpiar_pantalla,
+    tolerar_letras_raras,
 )
 from core.memoria import GestorMemoria
 from interfaz.entrada import elegir_csv, leer_tecla
-from interfaz.estilo import Estilo, a_ascii, preparar_terminal, quitar_colores
+from interfaz.estilo import (
+    Estilo,
+    a_ascii,
+    acomodar_piezas,
+    preparar_terminal,
+    quitar_colores,
+)
 from interfaz.exportar import guardar_simulacion
 from interfaz.panel import (
     PanelConsola,
     PlanificadorConGantt,
     ancho_terminal,
     centrar_linea,
+    cortar_linea,
     imprimir_bloque,
     imprimir_centrado,
 )
@@ -151,7 +159,7 @@ def mostrar_guia_rapida() -> None:
   GUIA RAPIDA DE KERNELFLOW
 ============================================================
 1. Preparar el archivo CSV
-   Una fila representa un proceso. No escriba encabezados.
+   Una fila representa un proceso. El encabezado es opcional.
    Formato: id,tamanio,tiempo_arribo,tiempo_irrupcion
    Ejemplo: P1,120,0,8
    - id: nombre unico del proceso.
@@ -247,9 +255,18 @@ def mostrar_pantalla(texto: str, aviso: str = "") -> None:
     if PANTALLA_FIJA:
         limpiar_pantalla()
     if aviso:
-        print(para_pantalla(ESTILO_COMPLETO.c(
-            f" {aviso} ".center(ancho_terminal(), "◄"), "negro", "fondo_amarillo")))
+        for linea in cortar_linea(aviso, ancho_terminal() - 2):
+            print(para_pantalla(ESTILO_COMPLETO.c(
+                f" {linea} ".center(ancho_terminal(), "◄"), "negro", "fondo_amarillo")))
     print(para_pantalla(texto), end="")
+
+
+def controles(*opciones: str, color: str = "cian") -> str:
+    """Las teclas disponibles, centradas; las que no entran pasan a otra linea."""
+    return "\n" + "\n".join(
+        centrar_linea(para_pantalla(ESTILO_COMPLETO.c(linea, color)))
+        for linea in acomodar_piezas(opciones, ancho_terminal(), "   ")
+    )
 
 
 def aviso_revision(indice: int, total: int) -> str:
@@ -275,12 +292,8 @@ def navegar(pantallas: List[str], inicio: bool = False) -> bool:
         else:
             avance = "paso siguiente" if revisando else "siguiente cambio"
         fija = "SI" if PANTALLA_FIJA else "NO"
-        controles = (
-            f"[Espacio/Enter] {avance}   [B] paso anterior   "
-            f"[F] pantalla fija: {fija}   [Q] menu: "
-        )
-        print("\n" + centrar_linea(para_pantalla(
-            ESTILO_COMPLETO.c(controles, "cian"))), end="", flush=True)
+        print(controles(f"[Espacio/Enter] {avance}", "[B] paso anterior",
+                        f"[F] pantalla fija: {fija}", "[Q] menu: "), end="", flush=True)
         tecla = leer_tecla()
         print()
         if tecla in (" ", "\r", "\n", "n", "N"):
@@ -319,13 +332,10 @@ def cierre(pantallas: Sequence[str], ruta_csv: Path, interactivo: bool) -> int:
         return 0
     guardada = EXPORTAR_AL_TERMINAR
     while True:
-        if guardada:
-            opciones = "[Enter] volver al menu"
-        else:
-            opciones = ("[G] guardar la simulacion (TXT y HTML con colores)   "
-                        "[Enter] volver al menu")
-        print("\n" + centrar_linea(para_pantalla(
-            ESTILO_COMPLETO.c(opciones + ": ", "cian"))), end="", flush=True)
+        opciones = ["[Enter] volver al menu: "]
+        if not guardada:
+            opciones.insert(0, "[G] guardar la simulacion (TXT y HTML con colores)")
+        print(controles(*opciones), end="", flush=True)
         tecla = leer_tecla()
         print()
         if tecla in ("g", "G") and not guardada:
@@ -404,7 +414,7 @@ def crear_argumentos(argumentos: Optional[Sequence[str]] = None) -> argparse.Nam
 
 
 def ejecutar_simulacion(ruta_csv: Path) -> int:
-    """Arma la simulacion con los componentes de ``core.py`` y la muestra.
+    """Arma la simulacion con los modulos de ``core/`` y la muestra.
 
     La carga, la memoria, la admision y el planificador son los del nucleo;
     aca solo se elige como presentar cada paso.
@@ -420,12 +430,16 @@ def ejecutar_simulacion(ruta_csv: Path) -> int:
         # inventan datos) y se informa cada una antes de simular.
         imprimir_centrado(para_pantalla(ESTILO_COMPLETO.c(
             describir_avisos(resultado), "amarillo", "negrita")))
-        imprimir_bloque([para_pantalla(ESTILO_COMPLETO.c(f"- {aviso}", "amarillo"))
-                         for aviso in resultado.avisos])
+        lineas = []
+        for aviso in resultado.avisos:
+            primera, *resto = cortar_linea(f"- {aviso}", ancho_terminal() - 2)
+            lineas.extend((primera, *(f"  {linea}" for linea in resto)))
+        imprimir_bloque([para_pantalla(ESTILO_COMPLETO.c(linea, "amarillo"))
+                         for linea in lineas])
         if es_interactivo():
-            respuesta = input("\n" + centrar_linea(
-                f"[Enter] simular con los {len(procesos)} proceso(s) validos   "
-                "[q + Enter] volver al menu: "))
+            respuesta = input(controles(
+                f"[Enter] simular con los {len(procesos)} proceso(s) validos",
+                "[q + Enter] volver al menu: ", color=""))
             if respuesta.strip().lower() == "q":
                 return 0
 
@@ -479,6 +493,7 @@ def main(argumentos: Optional[Sequence[str]] = None) -> int:
     global ESTILO, PANTALLA_FIJA, EXPORTAR_AL_TERMINAR
     opciones = crear_argumentos(argumentos)
     preparar_terminal()
+    tolerar_letras_raras()
     ESTILO = Estilo.detectar(sin_color=opciones.sin_color)
     PANTALLA_FIJA = opciones.pantalla_fija
     EXPORTAR_AL_TERMINAR = opciones.exportar

@@ -2,7 +2,7 @@
 
 Uso (desde la raiz del proyecto):
 
-    python3 -m pip install pyinstaller
+    python3 -m pip install -r requirements-empaquetado.txt
     python3 empaquetar.py                  (deja el paquete en entrega/)
     python3 empaquetar.py otra_carpeta     (elige la carpeta de salida)
 
@@ -30,8 +30,10 @@ ARCHIVOS_FUENTE = (
     "main.py",
     "kernelflow.spec",
     "empaquetar.py",
+    "requirements-empaquetado.txt",
     "README.md",
-    "HOWTO.md",
+    "README.es.md",
+    "HOWTO.txt",
     "LICENSE",
 )
 CARPETAS_FUENTE = ("core", "interfaz", "data", "tests", "docs")
@@ -42,8 +44,9 @@ def _nombre_sistema() -> str:
     return {"darwin": "macos"}.get(sistema, sistema)
 
 
-def _ignorar_cache(_directorio, nombres):
-    return [nombre for nombre in nombres if nombre == "__pycache__"]
+def _ignorar(_directorio, nombres):
+    """Lo que no va en el paquete: la cache de Python y las imagenes del README."""
+    return {"__pycache__", "img"}.intersection(nombres)
 
 
 def main(argumentos=None) -> int:
@@ -70,7 +73,7 @@ def main(argumentos=None) -> int:
     except (subprocess.CalledProcessError, FileNotFoundError):
         print(
             "No se pudo ejecutar PyInstaller. Instalelo con:\n"
-            "    python3 -m pip install pyinstaller"
+            "    python3 -m pip install -r requirements-empaquetado.txt"
         )
         return 1
 
@@ -98,11 +101,9 @@ def main(argumentos=None) -> int:
             shutil.copy2(RAIZ / archivo, carpeta_fuente / archivo)
     for carpeta in CARPETAS_FUENTE:
         if (RAIZ / carpeta).is_dir():
-            shutil.copytree(
-                RAIZ / carpeta, carpeta_fuente / carpeta, ignore=_ignorar_cache
-            )
+            shutil.copytree(RAIZ / carpeta, carpeta_fuente / carpeta, ignore=_ignorar)
 
-    shutil.copy2(RAIZ / "HOWTO.md", destino / "HOWTO.txt")
+    shutil.copy2(RAIZ / "HOWTO.txt", destino / "HOWTO.txt")
     guia = RAIZ / "docs" / "HOWTO_KernelFlow_Grupo15.docx"
     if guia.is_file():
         shutil.copy2(guia, destino / guia.name)

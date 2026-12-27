@@ -40,6 +40,7 @@ from interfaz.estilo import (
     Celda,
     Estilo,
     acomodar_en_filas,
+    acomodar_piezas,
     largo_visible,
     rellenar,
 )
@@ -96,14 +97,23 @@ def centrar_linea(texto: str) -> str:
     return " " * max(0, (ancho_terminal() - largo_visible(texto)) // 2) + texto
 
 
+def cortar_linea(texto: str, ancho: int) -> List[str]:
+    """Corta entre palabras un texto que no entra en ``ancho``; si entra, no lo toca."""
+    if largo_visible(texto) <= ancho:
+        return [texto]
+    return acomodar_piezas(texto.split(" "), ancho)
+
+
 def imprimir_centrado(texto: str) -> None:
-    print(centrar_linea(texto))
+    for linea in cortar_linea(texto, ancho_terminal()):
+        print(centrar_linea(linea))
 
 
 def imprimir_bloque(lineas: Sequence[str]) -> None:
     """Centra un bloque respetando la alineacion interna de sus lineas."""
     if not lineas:
         return
+    lineas = [parte for linea in lineas for parte in cortar_linea(linea, ancho_terminal())]
     ancho_bloque = max(largo_visible(linea) for linea in lineas)
     margen = " " * max(0, (ancho_terminal() - ancho_bloque) // 2)
     for linea in lineas:
@@ -174,7 +184,8 @@ class PanelConsola(PresentacionConsola):
         print()
         self._encabezado(f"PASO {numero}", f"Reloj: t = {tiempo} ut")
         imprimir_centrado(e.c("EVENTOS DE ESTE PASO", "negrita"))
-        imprimir_bloque(self._lineas_eventos(eventos) + [""] + self._decision_srtf())
+        imprimir_bloque(self._lineas_eventos(eventos) + [""]
+                        + self._decision_srtf(eventos, tiempo))
         print()
         imprimir_bloque(self._mapa_memoria())
         print()
@@ -185,16 +196,17 @@ class PanelConsola(PresentacionConsola):
         print()
         imprimir_bloque(acomodar_en_filas(
             [
-                self._tabla_cpu(tiempo),
+                self._tabla_cpu(),
                 self._tabla_listos(tiempo),
                 self._tabla_suspendidos(tiempo),
             ],
             ancho_terminal() - 2,
         ))
         print()
-        imprimir_bloque(self._linea_cpu(tiempo))
+        imprimir_bloque(self._linea_cpu())
         print()
-        imprimir_centrado(self._barra_estado(tiempo))
+        for linea in self._barra_estado(tiempo):
+            imprimir_centrado(linea)
         print(e.c(f" FIN DEL PASO {numero} ".center(ancho_terminal(), "─"
                                                      if e.unicode else "-"),
                   "gris"))
@@ -228,16 +240,14 @@ class PanelConsola(PresentacionConsola):
             Celda(f"{informe.espera_promedio:.2f}", ("amarillo", "negrita"), ">"),
             Celda(f"{informe.respuesta_promedio:.2f}", ("cian", "negrita"), ">"),
         ))
-        imprimir_bloque(e.tabla(
+        imprimir_bloque(self._tabla(
             ("ID", "T.Arribo", "T.Irrup.", "T.Inicio", "T.Final.",
              "T.Retorno", "T.Espera", "T.Resp."),
             filas,
             titulo="Informe estadistico por proceso",
         ))
         print()
-        imprimir_bloque(e.tabla(
-            ("Metrica", "Valor", "Formula"),
-            [
+        metricas = [
                 ("Tiempo de retorno promedio",
                  Celda(f"{informe.retorno_promedio:.2f} ut", ("verde", "negrita")),
                  "T. Finalizacion - T. Arribo"),
@@ -251,9 +261,13 @@ class PanelConsola(PresentacionConsola):
                  Celda(f"{informe.rendimiento:.4f} trab./ut", ("magenta", "negrita")),
                  f"{informe.trabajos_terminados} trabajos / "
                  f"{informe.tiempo_total} ut"),
-            ],
-            titulo="Resumen",
-        ))
+        ]
+        resumen = e.tabla(("Metrica", "Valor", "Formula"), metricas, titulo="Resumen")
+        if largo_visible(resumen[1]) > ancho_terminal():  # las formulas van abajo
+            resumen = e.tabla(("Metrica", "Valor"), [m[:2] for m in metricas], titulo="Resumen")
+            resumen += [e.c(f"{nombre.split(' del ')[0]} = {formula}", "gris")
+                        for nombre, _, formula in metricas]
+        imprimir_bloque(resumen)
         print()
         imprimir_bloque(self._grafico_barras(informe))
         print()
@@ -262,6 +276,10 @@ class PanelConsola(PresentacionConsola):
     # ------------------------------------------------------------------
     # Bloques de cada paso
     # ------------------------------------------------------------------
+
+    def _tabla(self, encabezados, filas, **opciones) -> List[str]:
+        """Una tabla de ``Estilo`` que no supera el ancho de la terminal."""
+        return self.estilo.tabla(encabezados, filas, ancho_maximo=ancho_terminal(), **opciones)
 
     def _encabezado(self, titulo: str, subtitulo: str = "") -> None:
         e = self.estilo
@@ -296,11 +314,13 @@ class PanelConsola(PresentacionConsola):
                     lineas.append(" " * ancho_prefijo + texto)
         return lineas
 
-    def _decision_srtf(self) -> List[str]:
+    def _decision_srtf(self, eventos: Sequence[EventoPlanificador], tiempo: int) -> List[str]:
         """Explica por que el proceso en CPU es el elegido por SRTF."""
         e = self.estilo
         etiqueta = e.c("[SRTF]".ljust(ANCHO_ETIQUETA), "magenta", "negrita")
         prefijo = " " * 6 + etiqueta + " "
+        sangria = " " * largo_visible(prefijo)
+        ancho = ancho_terminal() - len(sangria)
         en_cpu = self.proceso_en_cpu()
         candidatos = list(self.admision.obtener_listos())
         if en_cpu is not None:
@@ -315,26 +335,30 @@ class PanelConsola(PresentacionConsola):
                     proceso.tiempo_arribo, proceso.id)
 
         ordenados = sorted(candidatos, key=clave)
-        partes = []
+        partes = ["Menor tiempo restante:"]
         for indice, proceso in enumerate(ordenados):
+            signo = ""
             if indice > 0:
                 igual = proceso.tiempo_restante == ordenados[indice - 1].tiempo_restante
-                partes.append(" = " if igual else " < ")
+                signo = "= " if igual else "< "
             texto = f"{proceso.id}({proceso.tiempo_restante})"
-            partes.append(e.c(texto, "verde", "negrita") if proceso is en_cpu
-                          else self._resaltar_ids(texto))
-        explicacion = "Menor tiempo restante: " + "".join(partes)
-        empatados = []
+            partes.append(signo + (e.c(texto, "verde", "negrita") if proceso is en_cpu
+                                   else self._resaltar_ids(texto)))
         if en_cpu is not None:
-            explicacion += e.c(" → ", "gris") + "usa la CPU " + e.c(en_cpu.id, "verde", "negrita")
-            empatados = [p for p in ordenados
-                         if p is not en_cpu and p.tiempo_restante == en_cpu.tiempo_restante]
-        lineas = [prefijo + explicacion]
-        if en_cpu is not None and empatados:
-            lineas.append(" " * (6 + ANCHO_ETIQUETA + 1) + e.c(
-                "Empate de tiempo restante: el proceso que ya esta en CPU la conserva.",
-                "gris"))
-        return lineas
+            partes.append(e.c("→", "gris") + " usa la CPU " + e.c(en_cpu.id, "verde", "negrita"))
+        lineas = acomodar_piezas(partes, ancho)
+        if en_cpu is not None and any(p.tiempo_restante == en_cpu.tiempo_restante
+                                      for p in ordenados if p is not en_cpu):
+            recien_elegido = any(
+                evento.tipo in (TIPO_INICIO, TIPO_APROPIACION)
+                and (evento.proceso_id, evento.tiempo) == (en_cpu.id, tiempo)
+                for evento in eventos
+            )
+            regla = ("gana el de menor arribo, y luego menor ID."
+                     if recien_elegido else "el proceso que ya esta en CPU la conserva.")
+            lineas.extend(e.c(linea, "gris") for linea in cortar_linea(
+                "Empate de tiempo restante: " + regla, ancho))
+        return [(sangria if indice else prefijo) + linea for indice, linea in enumerate(lineas)]
 
     def _mapa_memoria(self) -> List[str]:
         """Barra proporcional de la memoria: SO, particiones y huecos libres."""
@@ -356,7 +380,7 @@ class PanelConsola(PresentacionConsola):
                 izquierda = sobra // 2
                 texto = "░" * izquierda + etiqueta + "░" * (sobra - izquierda)
                 segmentos.append(e.c(texto, "verde"))
-            elif particion.proceso_id == "SO":
+            elif particion.numero == 0:  # el SO
                 etiqueta = _etiqueta_que_entra((f"SO {particion.tamanio}K", "SO"), columnas)
                 segmentos.append(e.c(rellenar(etiqueta, columnas, "^"),
                                      "negro", "fondo_magenta"))
@@ -428,7 +452,7 @@ class PanelConsola(PresentacionConsola):
                       ("negrita",) if proceso.estado == ESTADO_EJECUCION else (), ">"),
                 Celda(estado, estilos_estado),
             ))
-        lineas = e.tabla(
+        lineas = self._tabla(
             (" ", "ID", "KB", "Arribo", "T.Irrup.", "Progreso (ejecutado)",
              "T.Rest.", "Estado"),
             filas,
@@ -459,7 +483,7 @@ class PanelConsola(PresentacionConsola):
         for particion in [resumen["particion_so"], *resumen["particiones_usuario"]]:
             if particion.libre:
                 proceso, estado, frag = Celda("-", ("gris",)), Celda("Libre", ("verde",)), "-"
-            elif particion.proceso_id == "SO":
+            elif particion.numero == 0:  # el SO
                 proceso, estado, frag = (
                     Celda("SO", ("magenta",)), Celda("Sistema", ("magenta",)), "-"
                 )
@@ -475,7 +499,7 @@ class PanelConsola(PresentacionConsola):
                 frag,
                 estado,
             ))
-        lineas = self.estilo.tabla(
+        lineas = self._tabla(
             ("Part.", "Inicio", "Tamanio", "Proceso", "Frag.Int.", "Estado"),
             filas,
             titulo="Memoria principal (KB)",
@@ -488,7 +512,7 @@ class PanelConsola(PresentacionConsola):
         ))
         return lineas
 
-    def _tabla_cpu(self, tiempo: int) -> List[str]:
+    def _tabla_cpu(self) -> List[str]:
         en_cpu = self.proceso_en_cpu()
         filas = [] if en_cpu is None else [(
             self._id(en_cpu.id),
@@ -497,7 +521,7 @@ class PanelConsola(PresentacionConsola):
             en_cpu.tiempo_irrupcion - en_cpu.tiempo_restante,
             Celda(en_cpu.tiempo_restante, ("verde", "negrita")),
         )]
-        return self.estilo.tabla(
+        return self._tabla(
             ("ID", "KB", "Part.", "T.Ejec.", "T.Rest."),
             filas,
             titulo="CPU - EJECUCION",
@@ -519,7 +543,7 @@ class PanelConsola(PresentacionConsola):
             for orden, proceso in enumerate(self._ordenar_srtf(
                 self.admision.obtener_listos()), start=1)
         ]
-        return self.estilo.tabla(
+        return self._tabla(
             ("Orden", "ID", "KB", "Part.", "Arribo", "T.Rest.", "Espera"),
             filas,
             titulo="Cola LISTO (en memoria)",
@@ -540,7 +564,7 @@ class PanelConsola(PresentacionConsola):
             for orden, proceso in enumerate(
                 self.admision.obtener_listos_suspendidos(), start=1)
         ]
-        return self.estilo.tabla(
+        return self._tabla(
             ("Orden", "ID", "KB", "Arribo", "T.Rest.", "Espera"),
             filas,
             titulo="Cola LISTO_SUSPENDIDO (sin memoria)",
@@ -548,7 +572,7 @@ class PanelConsola(PresentacionConsola):
             vacia="sin procesos",
         )
 
-    def _linea_cpu(self, tiempo: int) -> List[str]:
+    def _linea_cpu(self) -> List[str]:
         """Gantt compacto de la CPU desde t = 0 hasta el instante actual."""
         e = self.estilo
         if not self.linea_tiempo:
@@ -562,7 +586,7 @@ class PanelConsola(PresentacionConsola):
             e.c(escala, "gris"),
         ]
 
-    def _barra_estado(self, tiempo: int) -> str:
+    def _barra_estado(self, tiempo: int) -> List[str]:
         e = self.estilo
         en_cpu = self.proceso_en_cpu()
         terminados = sum(p.estado == ESTADO_TERMINADO for p in self.procesos)
@@ -581,7 +605,7 @@ class PanelConsola(PresentacionConsola):
             e.c("Terminados: ", "gris") + e.c(
                 f"{terminados}/{len(self.procesos)}", "negrita"),
         ]
-        return sep.join(partes)
+        return acomodar_piezas(partes, ancho_terminal(), sep)
 
     # ------------------------------------------------------------------
     # Graficos del informe final
@@ -626,10 +650,12 @@ class PanelConsola(PresentacionConsola):
         detalle_escala = (f"cada {ancho_columna} columnas = 1 ut" if unidades == 1
                           else f"cada columna = {unidades} ut")
 
-        lineas = [
-            e.c("Diagrama de Gantt", "negrita", "cian")
-            + e.c(f"  ({detalle_escala};  █ usa la CPU  ░ espera en el sistema)", "gris"),
-        ]
+        lineas = acomodar_piezas((
+            e.c("Diagrama de Gantt", "negrita", "cian"),
+            e.c(f"({detalle_escala};", "gris"),
+            e.c("█ usa la CPU", "gris"),
+            e.c("░ espera en el sistema)", "gris"),
+        ), ancho_terminal(), "  ")
         for proceso in self.procesos:
             fin = proceso.tiempo_finalizacion if proceso.tiempo_finalizacion is not None else tiempo
             celdas = []

@@ -2,7 +2,15 @@
 
 El código de `core/` está **comentado para estudiar y defender** el TPI en el coloquio.
 
-**Los comentarios no cambian lo que hace el programa.** Son líneas que empiezan con `#`, que Python ignora. Está verificado: sin comentarios ni docstrings, la estructura del código de los 11 archivos es la misma que la de la entrega final, y la simulación da exactamente la misma salida con la demo y con los CSV de prueba. El único cambio de código es que la pantalla de inicio ya no tiene escritos a mano el grado de multiprogramación (5) ni la memoria (100K + 450K): los toma de la constante de admisión y del gestor de memoria. La versión entregada, sin estos comentarios, está en la release [v1.0](https://github.com/wolkowyski/KernelFlow-SO-Grupo15/releases/tag/v1.0).
+**Los comentarios no cambian lo que hace el programa.** Son líneas que empiezan con `#`, que Python ignora. Está verificado: la simulación da exactamente la misma salida que la de la entrega final con la demo, con los lotes de la cátedra y con los CSV del coloquio (en `E_errores` cambia un aviso, por lo de abajo). La versión entregada, sin estos comentarios, está en la release [v1.0](https://github.com/wolkowyski/KernelFlow-SO-Grupo15/releases/tag/v1.0).
+
+Después de la entrega se tocó el código en estos puntos. Ninguno cambia la memoria, la admisión ni SRTF:
+
+| Archivo | Qué cambió |
+|---|---|
+| `presentacion.py` | La pantalla de inicio toma el 5 y los 100K + 450K de las constantes, en vez de tenerlos escritos a mano. La partición del SO se reconoce por su número (0) y no por su nombre: un proceso con ID `SO` se mostraba sin fragmentación interna, como si fuera el sistema |
+| `carga.py` | El error de un archivo sin procesos válidos repite 5 avisos y dice cuántos más hay. El de un tamaño 0 dice el rango real (1 a 450). `lineas_leidas` cuenta las filas de procesos |
+| `main.py` | No espera una tecla si la salida va a `NUL`, y un ID con letras que la salida no puede escribir se muestra con `?` en vez de cortar el programa |
 
 ## Cómo leer los comentarios
 

@@ -84,6 +84,7 @@ class TestCargaTolerante(unittest.TestCase):
         resultado = cargar_lote(self._archivo(contenido))
         self.assertEqual(self._ids(resultado), ["P1", "P9"])
         self.assertEqual(len(resultado.avisos), 9)
+        self.assertIn("entre 1 y 450", resultado.avisos[4])
         for linea, aviso in zip(range(2, 11), resultado.avisos):
             self.assertTrue(aviso.startswith(f"Linea {linea}:"), aviso)
             self.assertTrue(aviso.endswith("Se descarta."), aviso)
@@ -114,6 +115,15 @@ class TestCargaTolerante(unittest.TestCase):
         with self.assertRaises(ErrorCargaProcesos) as ctx:
             cargar_lote(self._archivo("P1,abc,0,2\n"))
         self.assertIn("Linea 1", str(ctx.exception))
+
+    def test_un_archivo_equivocado_no_llena_la_pantalla_de_avisos(self):
+        contenido = "".join(f"2026-01-01,cliente {i},pagado\n" for i in range(500))
+        with self.assertRaises(ErrorCargaProcesos) as ctx:
+            cargar_lote(self._archivo(contenido))
+        mensaje = str(ctx.exception)
+        self.assertIn("Linea 2: se esperaban 4 columnas", mensaje)
+        self.assertIn("y 495 avisos mas", mensaje)
+        self.assertLess(len(mensaje), 1000)
 
     def test_archivos_que_no_son_csv(self):
         with self.assertRaises(ErrorCargaProcesos):
