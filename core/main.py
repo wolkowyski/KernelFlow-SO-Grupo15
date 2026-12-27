@@ -6,7 +6,9 @@
 #                planificador y los conecta entre si (ejecutar_simulacion).
 #             3) Corre el CICLO PRINCIPAL: en cada vuelta procesa el
 #                instante, muestra el paso si hubo eventos, y avanza 1 ut.
-#  LO USA:    __main__.py (cuando se ejecuta "python -m core") y el .exe.
+#  LO USA:    __main__.py (cuando se ejecuta "python -m core"). La version
+#             completa (interfaz/, la del .exe) toma de aca las rutas y
+#             es_interactivo(), pero tiene su propio menu.
 #  USA A:     TODOS: carga, memoria, admision, planificador, presentacion.
 #
 # "COMO SE CONECTAN LOS MODULOS?"
@@ -139,6 +141,16 @@ def es_interactivo() -> bool:
     return es_terminal(sys.stdin) and es_terminal(sys.stdout)
     # >> Teclado (stdin) Y pantalla (stdout): si cualquiera de los dos esta
     #    redirigido (tests, "< NUL", "> salida.txt"), se muestra todo de corrido.
+
+
+def tolerar_letras_raras() -> None:
+    """Muestra "?" en lugar de las letras que la salida no puede escribir."""
+    for flujo in (sys.stdout, sys.stderr):
+        if hasattr(flujo, "reconfigure"):
+            flujo.reconfigure(errors="replace")
+    # >> En una consola no cambia nada. Importa al redirigir la salida a un
+    #    archivo en Windows ("> salida.txt"): ahi se usa cp1252, y un ID con
+    #    una letra que no existe en esa tabla cortaba la simulacion.
 
 
 def limpiar_pantalla() -> None:
@@ -324,6 +336,7 @@ def main(argumentos: Optional[Sequence[str]] = None) -> int:
     """Ejecuta KernelFlow y retorna un codigo de salida para la consola."""
     # >> LO PRIMERO QUE SE EJECUTA (lo llama __main__.py).
     opciones = crear_argumentos(argumentos)
+    tolerar_letras_raras()
     try:
         if opciones.archivo is not None:
             return ejecutar_simulacion(opciones.archivo)

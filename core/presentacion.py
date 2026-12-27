@@ -252,7 +252,9 @@ class PresentacionConsola:
                 asignado, fragmentacion = "LIBRE", "-"
             else:
                 asignado = particion.proceso_id
-                fragmentacion = "-" if particion.proceso_id == "SO" else "0"
+                fragmentacion = "-" if particion.numero == 0 else "0"
+                # >> La particion 0 es la del SO. Se mira el numero y no el
+                #    nombre porque un proceso del CSV se podria llamar "SO".
                 # >> FRAGMENTACION INTERNA = "0" para todo proceso: en MVT la
                 #    particion mide EXACTAMENTE lo que pidio el proceso, no
                 #    sobra nada adentro. (Al SO no aplica: "-".)

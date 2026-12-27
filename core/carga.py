@@ -54,6 +54,10 @@ MEMORIA_USUARIO_KB = 450
 # de 999999999) no deje al simulador avanzando el reloj sin fin.
 MAX_TIEMPO = 999
 MAX_LARGO_ID = 10
+MAX_AVISOS_ERROR = 5
+# >> Cuantos avisos se repiten en el mensaje de un archivo sin procesos
+#    validos. Si alguien elige por error un CSV de 2000 filas, no hace falta
+#    mostrarle los 2000 motivos.
 COLUMNAS_ESPERADAS = ("id", "tamanio", "tiempo_arribo", "tiempo_irrupcion")
 _PATRON_ENTERO = re.compile(r"[0-9]+")
 # >> Patron: "uno o mas digitos del 0 al 9". Con fullmatch, el texto ENTERO
@@ -81,7 +85,9 @@ class ResultadoCarga:
     #    lista vacia. Si se escribiera "= []", todas compartirian la misma
     #    lista (trampa clasica de Python; dataclass ni siquiera lo permite).
     lineas_leidas: int = 0
-    # >> Cuantas lineas con contenido se procesaron.
+    # >> Cuantas filas de procesos tenia el archivo, validas o no (sin contar
+    #    el encabezado ni los comentarios). La usa la lista de lotes de la
+    #    interfaz: "catedra_lote_6.csv (12 proceso(s))".
 
 
 def _leer_texto(ruta: Path) -> str:
@@ -152,7 +158,7 @@ def _entero(texto: str, nombre: str, minimo: int, maximo: int) -> int:
         raise ValueError(f"el campo '{nombre}' esta vacio")
     if not _PATRON_ENTERO.fullmatch(texto):
         raise ValueError(
-            f"el campo '{nombre}' ('{texto}') debe ser un numero entero sin signo"
+            f"el campo '{nombre}' ('{texto[:20]}') debe ser un numero entero sin signo"
         )
     valor = int(texto)
     # >> int("60") -> 60. Recien ahora es seguro convertir.
@@ -242,7 +248,6 @@ def cargar_lote(ruta_archivo: Union[str, Path, None]) -> ResultadoCarga:
         if not texto or texto.startswith("#"):
             continue
             # >> Linea vacia o comentario (#): se saltea sin aviso.
-        resultado.lineas_leidas += 1
         celdas = _separar(texto)
         if not celdas:
             continue
@@ -253,6 +258,7 @@ def cargar_lote(ruta_archivo: Union[str, Path, None]) -> ResultadoCarga:
             )
             continue
         primera_fila = False
+        resultado.lineas_leidas += 1
         try:
             proceso = _validar_fila(celdas, ids_vistos)
         except ValueError as error:
@@ -273,8 +279,10 @@ def cargar_lote(ruta_archivo: Union[str, Path, None]) -> ResultadoCarga:
 
     # --- 3) Si no quedo ninguno valido -> error grave ------------------------
     if not resultado.procesos:
-        detalle = (" Problemas encontrados: " + " ".join(resultado.avisos)
+        detalle = (" Problemas encontrados: " + " ".join(resultado.avisos[:MAX_AVISOS_ERROR])
                    if resultado.avisos else "")
+        if len(resultado.avisos) > MAX_AVISOS_ERROR:
+            detalle += f" (y {len(resultado.avisos) - MAX_AVISOS_ERROR} avisos mas)"
         raise ErrorCargaProcesos(
             f"El archivo '{ruta}' no tiene ningun proceso valido "
             f"(esta vacio o todas sus filas tienen errores).{detalle}"

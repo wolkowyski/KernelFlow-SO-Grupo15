@@ -43,7 +43,7 @@ class TestProceso(unittest.TestCase):
 
 
 class TestCargaProcesos(unittest.TestCase):
-    """Verifica los criterios de aceptacion de la HU1 en core.py."""
+    """Verifica los criterios de aceptacion de la HU1 en core/carga.py."""
 
     def _crear_csv_temporal(self, contenido: str) -> Path:
         directorio = tempfile.TemporaryDirectory()
