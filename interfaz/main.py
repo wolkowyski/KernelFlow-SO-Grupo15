@@ -430,8 +430,12 @@ def ejecutar_simulacion(ruta_csv: Path) -> int:
         # inventan datos) y se informa cada una antes de simular.
         imprimir_centrado(para_pantalla(ESTILO_COMPLETO.c(
             describir_avisos(resultado), "amarillo", "negrita")))
-        imprimir_bloque([para_pantalla(ESTILO_COMPLETO.c(f"- {aviso}", "amarillo"))
-                         for aviso in resultado.avisos])
+        lineas = []
+        for aviso in resultado.avisos:
+            primera, *resto = cortar_linea(f"- {aviso}", ancho_terminal() - 2)
+            lineas.extend((primera, *(f"  {linea}" for linea in resto)))
+        imprimir_bloque([para_pantalla(ESTILO_COMPLETO.c(linea, "amarillo"))
+                         for linea in lineas])
         if es_interactivo():
             respuesta = input(controles(
                 f"[Enter] simular con los {len(procesos)} proceso(s) validos",

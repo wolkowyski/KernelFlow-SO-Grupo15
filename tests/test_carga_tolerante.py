@@ -84,6 +84,7 @@ class TestCargaTolerante(unittest.TestCase):
         resultado = cargar_lote(self._archivo(contenido))
         self.assertEqual(self._ids(resultado), ["P1", "P9"])
         self.assertEqual(len(resultado.avisos), 9)
+        self.assertIn("entre 1 y 450", resultado.avisos[4])
         for linea, aviso in zip(range(2, 11), resultado.avisos):
             self.assertTrue(aviso.startswith(f"Linea {linea}:"), aviso)
             self.assertTrue(aviso.endswith("Se descarta."), aviso)

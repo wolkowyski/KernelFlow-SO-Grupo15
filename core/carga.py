@@ -193,14 +193,14 @@ def _validar_fila(celdas: Sequence[str], ids_vistos: set) -> Proceso:
         #    para no llenar la pantalla).
     if id_proceso in ids_vistos:
         raise ValueError(f"el ID de proceso '{id_proceso}' esta duplicado")
-    tamanio = _entero(tamanio_txt, "tamanio", 1, 10**9)
-    # >> 10**9 = mil millones (solo para que sea un numero razonable)...
-    if tamanio > MEMORIA_USUARIO_KB:
+    if _PATRON_ENTERO.fullmatch(tamanio_txt) and int(tamanio_txt) > MEMORIA_USUARIO_KB:
         raise ValueError(
-            f"el proceso '{id_proceso}' requiere {tamanio}K y la memoria de "
+            f"el proceso '{id_proceso}' requiere {int(tamanio_txt)}K y la memoria de "
             f"usuario tiene {MEMORIA_USUARIO_KB}K: nunca podria cargarse"
         )
-        # >> ...y aca el control real, con un mensaje mas claro: > 450K.
+        # >> Mas de 450K tiene su propio mensaje, que explica el motivo. Se
+        #    controla antes para que el de abajo hable del rango real (1 a 450).
+    tamanio = _entero(tamanio_txt, "tamanio", 1, MEMORIA_USUARIO_KB)
     arribo = _entero(arribo_txt, "tiempo_arribo", 0, MAX_TIEMPO)
     # >> El arribo puede ser 0.
     irrupcion = _entero(irrupcion_txt, "tiempo_irrupcion", 1, MAX_TIEMPO)
