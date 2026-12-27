@@ -6,7 +6,7 @@
 
 **See how an operating system shares out its memory and its CPU, one decision at a time.**
 
-You give it up to 10 processes. It places each one in memory with Best-Fit, runs them with SRTF, and says why at every step.<br>It works in the terminal, on Windows and Linux. The program itself is in Spanish.
+You give it up to 10 processes. It shares out the memory with Best-Fit and the CPU with SRTF,<br>and says why at every step. It runs in the terminal, on Windows and Linux, and speaks Spanish.
 
 <a href="https://github.com/wolkowyski/KernelFlow-SO-Grupo15/releases/latest/download/KernelFlow-windows.zip"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/en/download-windows-dark.svg"><img src="docs/img/en/download-windows-light.svg" alt="Download for Windows" height="46"></picture></a>
 <a href="https://github.com/wolkowyski/KernelFlow-SO-Grupo15/releases/latest/download/KernelFlow-linux.zip"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/en/download-linux-dark.svg"><img src="docs/img/en/download-linux-light.svg" alt="Download for Linux" height="46"></picture></a>
@@ -157,7 +157,7 @@ Each bad row is left out with its line and its reason, and before it starts it a
 
 ### And also
 
-<table><tr><td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/clean-dark.svg"><img src="docs/img/icons/clean-light.svg" alt="" width="22" align="absmiddle"></picture> &nbsp;<b>Go&nbsp;back</b></td><td><code>B</code> shows the previous steps again, without starting over.</td></tr><tr><td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/report-dark.svg"><img src="docs/img/icons/report-light.svg" alt="" width="22" align="absmiddle"></picture> &nbsp;<b>Save&nbsp;it</b></td><td><code>G</code> saves the whole run as text and as a web page with its colors.</td></tr><tr><td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/window-dark.svg"><img src="docs/img/icons/window-light.svg" alt="" width="22" align="absmiddle"></picture> &nbsp;<b>Small&nbsp;terminals</b></td><td>The tables adapt from 60 columns up.</td></tr><tr><td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/terminal-dark.svg"><img src="docs/img/icons/terminal-light.svg" alt="" width="22" align="absmiddle"></picture> &nbsp;<b>A&nbsp;plain&nbsp;version</b></td><td><code>python3 -m core</code> runs the same simulation in plain text, without colors or charts.</td></tr></table>
+<table><tr><td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/back-dark.svg"><img src="docs/img/icons/back-light.svg" alt="" width="22" align="absmiddle"></picture> &nbsp;<b>Go&nbsp;back</b></td><td><code>B</code> shows the previous steps again, without starting over.</td></tr><tr><td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/report-dark.svg"><img src="docs/img/icons/report-light.svg" alt="" width="22" align="absmiddle"></picture> &nbsp;<b>Save&nbsp;it</b></td><td><code>G</code> saves the whole run as text and as a web page with its colors.</td></tr><tr><td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/window-dark.svg"><img src="docs/img/icons/window-light.svg" alt="" width="22" align="absmiddle"></picture> &nbsp;<b>Small&nbsp;terminals</b></td><td>The tables adapt from 60 columns up.</td></tr><tr><td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/terminal-dark.svg"><img src="docs/img/icons/terminal-light.svg" alt="" width="22" align="absmiddle"></picture> &nbsp;<b>A&nbsp;plain&nbsp;version</b></td><td><code>python3 -m core</code> runs the same simulation in plain text, without colors or charts.</td></tr></table>
 
 <details>
 <summary><b>The plain version</b></summary>
@@ -179,10 +179,10 @@ Each bad row is left out with its line and its reason, and before it starts it a
 The plain version uses only `Enter`, and `q` with `Enter` to leave. To skip the menu:
 
 ```bash
-python3 main.py data/lote_1_best_fit.csv
-python3 main.py data/lote_1_best_fit.csv --exportar
-python3 main.py --sin-color
-python3 main.py --pantalla-fija
+python3 main.py data/lote_1_best_fit.csv     # that file
+python3 main.py --exportar                   # saves the run when it ends
+python3 main.py --pantalla-fija              # clears the screen at each step
+python3 main.py --sin-color                  # no colors
 ```
 
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/csv-dark.svg"><img src="docs/img/icons/csv-light.svg" alt="" width="26" align="absmiddle"></picture> The CSV file

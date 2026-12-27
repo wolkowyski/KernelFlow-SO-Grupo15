@@ -6,7 +6,7 @@
 
 **Mirá cómo un sistema operativo reparte la memoria y la CPU, una decisión por vez.**
 
-Le das hasta 10 procesos. Ubica cada uno en memoria con Best-Fit, los ejecuta con SRTF y en cada paso dice por qué.<br>Funciona en la terminal, en Windows y en Linux.
+Le das hasta 10 procesos. Reparte la memoria con Best-Fit y la CPU con SRTF,<br>y en cada paso dice por qué. Funciona en la terminal, en Windows y en Linux.
 
 <a href="https://github.com/wolkowyski/KernelFlow-SO-Grupo15/releases/latest/download/KernelFlow-windows.zip"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/es/download-windows-dark.svg"><img src="docs/img/es/download-windows-light.svg" alt="Descargar para Windows" height="46"></picture></a>
 <a href="https://github.com/wolkowyski/KernelFlow-SO-Grupo15/releases/latest/download/KernelFlow-linux.zip"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/es/download-linux-dark.svg"><img src="docs/img/es/download-linux-light.svg" alt="Descargar para Linux" height="46"></picture></a>
@@ -157,7 +157,7 @@ Cada fila mala queda afuera, con su línea y su motivo, y antes de empezar pregu
 
 ### Y además
 
-<table><tr><td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/clean-dark.svg"><img src="docs/img/icons/clean-light.svg" alt="" width="22" align="absmiddle"></picture> &nbsp;<b>Volver&nbsp;atrás</b></td><td><code>B</code> vuelve a mostrar los pasos anteriores, sin empezar de nuevo.</td></tr><tr><td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/report-dark.svg"><img src="docs/img/icons/report-light.svg" alt="" width="22" align="absmiddle"></picture> &nbsp;<b>Guardarla</b></td><td><code>G</code> guarda toda la corrida como texto y como página web con sus colores.</td></tr><tr><td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/window-dark.svg"><img src="docs/img/icons/window-light.svg" alt="" width="22" align="absmiddle"></picture> &nbsp;<b>Terminales&nbsp;chicas</b></td><td>Las tablas se adaptan desde 60 columnas.</td></tr><tr><td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/terminal-dark.svg"><img src="docs/img/icons/terminal-light.svg" alt="" width="22" align="absmiddle"></picture> &nbsp;<b>Una&nbsp;versión&nbsp;simple</b></td><td><code>python3 -m core</code> corre la misma simulación en texto, sin colores ni gráficos.</td></tr></table>
+<table><tr><td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/back-dark.svg"><img src="docs/img/icons/back-light.svg" alt="" width="22" align="absmiddle"></picture> &nbsp;<b>Volver&nbsp;atrás</b></td><td><code>B</code> vuelve a mostrar los pasos anteriores, sin empezar de nuevo.</td></tr><tr><td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/report-dark.svg"><img src="docs/img/icons/report-light.svg" alt="" width="22" align="absmiddle"></picture> &nbsp;<b>Guardarla</b></td><td><code>G</code> guarda toda la corrida como texto y como página web con sus colores.</td></tr><tr><td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/window-dark.svg"><img src="docs/img/icons/window-light.svg" alt="" width="22" align="absmiddle"></picture> &nbsp;<b>Terminales&nbsp;chicas</b></td><td>Las tablas se adaptan desde 60 columnas.</td></tr><tr><td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/terminal-dark.svg"><img src="docs/img/icons/terminal-light.svg" alt="" width="22" align="absmiddle"></picture> &nbsp;<b>Una&nbsp;versión&nbsp;simple</b></td><td><code>python3 -m core</code> corre la misma simulación en texto, sin colores ni gráficos.</td></tr></table>
 
 <details>
 <summary><b>La versión simple</b></summary>
@@ -179,10 +179,10 @@ Cada fila mala queda afuera, con su línea y su motivo, y antes de empezar pregu
 La versión simple usa solo `Enter`, y `q` con `Enter` para salir. Para saltear el menú:
 
 ```bash
-python3 main.py data/lote_1_best_fit.csv
-python3 main.py data/lote_1_best_fit.csv --exportar
-python3 main.py --sin-color
-python3 main.py --pantalla-fija
+python3 main.py data/lote_1_best_fit.csv     # ese archivo
+python3 main.py --exportar                   # guarda la corrida al terminar
+python3 main.py --pantalla-fija              # limpia la pantalla en cada paso
+python3 main.py --sin-color                  # sin colores
 ```
 
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/csv-dark.svg"><img src="docs/img/icons/csv-light.svg" alt="" width="26" align="absmiddle"></picture> El archivo CSV
